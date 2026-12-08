@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Attendance | Attendance Officer</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="manage">
+
+<main class="content">
+    <h1 class="page-title">Manage Class Attendance</h1>
+    <p class="page-sub">Add, view, search and update attendance for each class session.</p>
+
+    <div class="toolbar">
+        <div class="field">
+            <label for="search">Search</label>
+            <input type="text" id="search" class="search" placeholder="Search class, discipline, instructor or date">
+        </div>
+        <button class="btn" id="addBtn" style="margin-left:auto">+ Add Attendance</button>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Class</th><th>Discipline</th><th>Instructor</th><th>Present</th><th>Absent</th><th>Late</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="sessionBody"></tbody>
+        </table>
+    </div>
+</main>
+
+<!-- Add / Update modal -->
+<div class="modal-bg" id="takeModal">
+    <div class="modal">
+        <div class="modal-head">
+            <h3 id="takeTitle">Add Attendance</h3>
+            <button class="close" data-close="takeModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="takeClass">Class</label>
+                    <select id="takeClass"></select>
+                </div>
+                <div class="field">
+                    <label for="takeDate">Date</label>
+                    <input type="date" id="takeDate">
+                </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong style="font-size:13px;color:var(--DarkerBlue)">Students</strong>
+                <button class="btn small outline" id="allPresent" type="button">Mark all Present</button>
+            </div>
+            <table>
+                <thead><tr><th>Student</th><th>Status</th><th>Remarks</th></tr></thead>
+                <tbody id="takeBody"></tbody>
+            </table>
+            <p id="takeNote" style="font-size:12px;color:var(--Gray);margin-top:10px"></p>
+        </div>
+        <div class="modal-foot">
+            <button class="btn secondary" data-close="takeModal">Cancel</button>
+            <button class="btn" id="saveBtn">Save Attendance</button>
+        </div>
+    </div>
+</div>
+
+<!-- View modal -->
+<div class="modal-bg" id="viewModal">
+    <div class="modal">
+        <div class="modal-head">
+            <h3>Attendance Details</h3>
+            <button class="close" data-close="viewModal">&times;</button>
+        </div>
+        <div class="modal-body" id="viewBody"></div>
+        <div class="modal-foot">
+            <button class="btn secondary" data-close="viewModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+let db;
+
+document.addEventListener("DOMContentLoaded", () => {
+    db = loadDB();
+    fillSelect(document.getElementById("takeClass"), db.classes.map(c => ({ value: c.id, label: `${c.name} (${c.discipline})` })));
+
+    document.getElementById("search").addEventListener("input", renderSessions);
+    document.getElementById("addBtn").addEventListener("click", () => openTake());
+    document.getElementById("takeClass").addEventListener("change", loadStudentRows);
+    document.getElementById("takeDate").addEventListener("change", loadStudentRows);
+    document.getElementById("saveBtn").addEventListener("click", saveAttendance);
+    document.getElementById("allPresent").addEventListener("click", () => {
+        document.querySelectorAll('#takeBody input[value="Present"]').forEach(r => r.checked = true);
+    });
+
+    renderSessions();
+
+    // came from Overview "Take Attendance" button
+    const preClass = new URLSearchParams(location.search).get("class");
+    if (preClass) openTake(preClass, todayISO());
+});
+
+/* group attendance rows into class sessions (one class on one date) */
+function getSessions() {
+    const map = {};
+    db.attendance.forEach(a => {
+        const key = a.classId + "|" + a.date;
+        if (!map[key]) map[key] = { classId: a.classId, date: a.date, Present: 0, Absent: 0, Late: 0 };
+        map[key][a.status]++;
+    });
+    return Object.values(map).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function renderSessions() {
+    const q = document.getElementById("search").value.trim().toLowerCase();
+    const rows = getSessions().filter(s => {
+        const c = getClass(db, s.classId);
+        const text = [c.name, c.discipline, getInstructor(db, c.instructorId).name, s.date, formatDate(s.date)].join(" ").toLowerCase();
+        return text.includes(q);
+    });
+
+    document.getElementById("sessionBody").innerHTML = rows.length ? rows.map(s => {
+        const c = getClass(db, s.classId);
+        return `<tr>
+            <td>${formatDate(s.date)}</td>
+            <td>${escapeHTML(c.name)}</td>
+            <td>${escapeHTML(c.discipline)}</td>
+            <td>${escapeHTML(getInstructor(db, c.instructorId).name)}</td>
+            <td><span class="badge Present">${s.Present}</span></td>
+            <td><span class="badge Absent">${s.Absent}</span></td>
+            <td><span class="badge Late">${s.Late}</span></td>
+            <td class="actions">
+                <button class="btn small secondary" onclick="viewSession('${s.classId}','${s.date}')">View</button>
+                <button class="btn small" onclick="openTake('${s.classId}','${s.date}')">Update</button>
+            </td>
+        </tr>`;
+    }).join("") : `<tr><td colspan="8" class="empty">No attendance found.</td></tr>`;
+}
+
+/* open the Add / Update modal */
+function openTake(classId, date) {
+    document.getElementById("takeClass").value = classId || db.classes[0].id;
+    document.getElementById("takeDate").value = date || todayISO();
+    loadStudentRows();
+    openModal("takeModal");
+}
+
+/* list the class's students; pre-fill if attendance already exists for that date */
+function loadStudentRows() {
+    const classId = document.getElementById("takeClass").value;
+    const date = document.getElementById("takeDate").value;
+    const c = getClass(db, classId);
+    const existing = db.attendance.filter(a => a.classId === classId && a.date === date);
+
+    document.getElementById("takeTitle").textContent = existing.length ? "Update Attendance" : "Add Attendance";
+    document.getElementById("takeNote").textContent = existing.length
+        ? "Attendance already exists for this class and date. Saving will update it."
+        : "Choose a status for each student, then save.";
+
+    document.getElementById("takeBody").innerHTML = c.studentIds.map(sid => {
+        const rec = existing.find(a => a.studentId === sid);
+        const current = rec ? rec.status : "";
+        const radios = STATUSES.map(st =>
+            `<label><input type="radio" name="st_${sid}" value="${st}" ${current === st ? "checked" : ""}>${st}</label>`
+        ).join("");
+        return `<tr data-sid="${sid}">
+            <td>${escapeHTML(getStudent(db, sid).name)}<br><small style="color:var(--Gray)">${sid}</small></td>
+            <td><div class="status-group">${radios}</div></td>
+            <td><input type="text" class="remark" value="${escapeHTML(rec ? rec.remarks : "")}" placeholder="Optional" style="min-width:120px;width:100%"></td>
+        </tr>`;
+    }).join("");
+}
+
+function saveAttendance() {
+    const classId = document.getElementById("takeClass").value;
+    const date = document.getElementById("takeDate").value;
+    if (!date) { alert("Please choose a date."); return; }
+
+    const rows = [...document.querySelectorAll("#takeBody tr")];
+    const missing = rows.filter(r => !r.querySelector("input[type=radio]:checked"));
+    if (missing.length) { alert("Please choose a status for every student (" + missing.length + " left)."); return; }
+
+    let added = 0, updated = 0;
+    rows.forEach(r => {
+        const sid = r.dataset.sid;
+        const status = r.querySelector("input[type=radio]:checked").value;
+        const remarks = r.querySelector(".remark").value.trim();
+        const rec = db.attendance.find(a => a.classId === classId && a.date === date && a.studentId === sid);
+        if (rec) { rec.status = status; rec.remarks = remarks; updated++; }
+        else { db.attendance.push({ id: nextAttendanceId(db), classId, studentId: sid, date, status, remarks }); added++; }
+    });
+
+    saveDB(db);
+    closeModal("takeModal");
+    renderSessions();
+    showToast(updated ? `Attendance updated (${updated} students)` : `Attendance added (${added} students)`);
+}
+
+function viewSession(classId, date) {
+    const c = getClass(db, classId);
+    const recs = db.attendance.filter(a => a.classId === classId && a.date === date);
+    document.getElementById("viewBody").innerHTML = `
+        <dl class="detail-list" style="margin-bottom:16px">
+            <dt>Class</dt><dd>${escapeHTML(c.name)}</dd>
+            <dt>Discipline</dt><dd>${escapeHTML(c.discipline)}</dd>
+            <dt>Instructor</dt><dd>${escapeHTML(getInstructor(db, c.instructorId).name)}</dd>
+            <dt>Schedule</dt><dd>${escapeHTML(c.schedule)}</dd>
+            <dt>Date</dt><dd>${formatDate(date)}</dd>
+        </dl>
+        <table>
+            <thead><tr><th>Student ID</th><th>Name</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody>${recs.map(a => `<tr><td>${a.studentId}</td><td>${escapeHTML(getStudent(db, a.studentId).name)}</td><td>${badge(a.status)}</td><td>${escapeHTML(a.remarks) || "-"}</td></tr>`).join("")}</tbody>
+        </table>`;
+    openModal("viewModal");
+}
+</script>
+</body>
+</html>

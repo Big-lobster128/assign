@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Report | Attendance Officer</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        @media print {
+            .header, .sidebar, .footer, .toolbar, .no-print { display: none !important; }
+            .content { padding: 0; }
+        }
+    </style>
+</head>
+<body data-page="report">
+
+<main class="content">
+    <h1 class="page-title">Attendance Report</h1>
+    <p class="page-sub">Totals of classes attended, absent and late for each student.</p>
+
+    <div class="toolbar">
+        <div class="field">
+            <label for="search">Search</label>
+            <input type="text" id="search" class="search" placeholder="Student name or ID">
+        </div>
+        <div class="field"><label for="fStudent">Student</label><select id="fStudent"></select></div>
+        <div class="field"><label for="fClass">Class</label><select id="fClass"></select></div>
+        <button class="btn secondary" id="clearBtn">Clear</button>
+        <button class="btn" id="printBtn" style="margin-left:auto">Print Report</button>
+    </div>
+
+    <div class="cards">
+        <div class="card"><div class="label">Total Classes Attended</div><div class="value" id="tAttended">0</div></div>
+        <div class="card present"><div class="label">Total Present</div><div class="value" id="tPresent">0</div></div>
+        <div class="card absent"><div class="label">Total Absent</div><div class="value" id="tAbsent">0</div></div>
+        <div class="card late"><div class="label">Total Late</div><div class="value" id="tLate">0</div></div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Student ID</th><th>Student</th><th>Class</th><th>Total Sessions</th><th>Classes Attended</th><th>Present</th><th>Absent</th><th>Late</th><th>Attendance Rate</th></tr>
+            </thead>
+            <tbody id="reportBody"></tbody>
+        </table>
+    </div>
+    <p style="font-size:11px;color:var(--Gray);margin-top:10px">* Classes Attended = Present + Late.</p>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+let db;
+
+document.addEventListener("DOMContentLoaded", () => {
+    db = loadDB();
+    fillSelect(document.getElementById("fStudent"), db.students.map(s => ({ value: s.id, label: s.name })), "All Students");
+    fillSelect(document.getElementById("fClass"), db.classes.map(c => ({ value: c.id, label: c.name })), "All Classes");
+
+    ["search", "fStudent", "fClass"].forEach(id => {
+        document.getElementById(id).addEventListener(id === "search" ? "input" : "change", render);
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+        ["search", "fStudent", "fClass"].forEach(id => document.getElementById(id).value = "");
+        render();
+    });
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    render();
+});
+
+function render() {
+    const q = document.getElementById("search").value.trim().toLowerCase();
+    const sFilter = document.getElementById("fStudent").value;
+    const cFilter = document.getElementById("fClass").value;
+
+    // one row per student per class they are enrolled in
+    const rows = [];
+    db.classes.forEach(c => {
+        if (cFilter && c.id !== cFilter) return;
+        c.studentIds.forEach(sid => {
+            if (sFilter && sid !== sFilter) return;
+            const name = getStudent(db, sid).name;
+            if (q && !(name.toLowerCase().includes(q) || sid.toLowerCase().includes(q))) return;
+
+            const recs = db.attendance.filter(a => a.classId === c.id && a.studentId === sid);
+            const present = recs.filter(a => a.status === "Present").length;
+            const absent = recs.filter(a => a.status === "Absent").length;
+            const late = recs.filter(a => a.status === "Late").length;
+            rows.push({ sid, name, className: c.name, total: recs.length, present, absent, late, attended: present + late });
+        });
+    });
+    rows.sort((a, b) => a.name.localeCompare(b.name) || a.className.localeCompare(b.className));
+
+    const sum = key => rows.reduce((t, r) => t + r[key], 0);
+    document.getElementById("tAttended").textContent = sum("attended");
+    document.getElementById("tPresent").textContent = sum("present");
+    document.getElementById("tAbsent").textContent = sum("absent");
+    document.getElementById("tLate").textContent = sum("late");
+
+    document.getElementById("reportBody").innerHTML = rows.length ? rows.map(r => {
+        const rate = r.total ? Math.round(r.attended / r.total * 100) : 0;
+        return `<tr>
+            <td>${r.sid}</td>
+            <td>${escapeHTML(r.name)}</td>
+            <td>${escapeHTML(r.className)}</td>
+            <td>${r.total}</td>
+            <td><strong>${r.attended}</strong></td>
+            <td><span class="badge Present">${r.present}</span></td>
+            <td><span class="badge Absent">${r.absent}</span></td>
+            <td><span class="badge Late">${r.late}</span></td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><span style="width:${rate}%"></span></div>${rate}%</div></td>
+        </tr>`;
+    }).join("") : `<tr><td colspan="9" class="empty">No report data for this filter.</td></tr>`;
+}
+</script>
+</body>
+</html>

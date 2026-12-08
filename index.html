@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overview | Attendance Officer</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="overview">
+
+<main class="content">
+    <h1 class="page-title">Overview</h1>
+    <p class="page-sub">Welcome back, Attendance Officer. Here is today's attendance summary.</p>
+
+    <div class="cards">
+        <div class="card"><div class="label">Total Classes</div><div class="value" id="cClasses">0</div></div>
+        <div class="card"><div class="label">Total Students</div><div class="value" id="cStudents">0</div></div>
+        <div class="card present"><div class="label">Present</div><div class="value" id="cPresent">0</div></div>
+        <div class="card absent"><div class="label">Absent</div><div class="value" id="cAbsent">0</div></div>
+        <div class="card late"><div class="label">Late</div><div class="value" id="cLate">0</div></div>
+        <div class="card"><div class="label">Attendance Rate</div><div class="value" id="cRate">0%</div></div>
+    </div>
+
+    <div class="panel">
+        <h3>Classes</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Class</th><th>Discipline</th><th>Instructor</th><th>Schedule</th><th>Students</th><th>Last Taken</th><th></th></tr></thead>
+                <tbody id="classBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3>Recent Attendance</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+                <tbody id="recentBody"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const db = loadDB();
+    const count = s => db.attendance.filter(a => a.status === s).length;
+    const total = db.attendance.length;
+    const present = count("Present"), late = count("Late");
+
+    document.getElementById("cClasses").textContent = db.classes.length;
+    document.getElementById("cStudents").textContent = db.students.length;
+    document.getElementById("cPresent").textContent = present;
+    document.getElementById("cAbsent").textContent = count("Absent");
+    document.getElementById("cLate").textContent = late;
+    document.getElementById("cRate").textContent = total ? Math.round((present + late) / total * 100) + "%" : "0%";
+
+    document.getElementById("classBody").innerHTML = db.classes.map(c => {
+        const dates = db.attendance.filter(a => a.classId === c.id).map(a => a.date).sort();
+        return `<tr>
+            <td>${escapeHTML(c.name)}</td>
+            <td>${escapeHTML(c.discipline)}</td>
+            <td>${escapeHTML(getInstructor(db, c.instructorId).name)}</td>
+            <td>${escapeHTML(c.schedule)}</td>
+            <td>${c.studentIds.length}</td>
+            <td>${formatDate(dates[dates.length - 1])}</td>
+            <td><a class="btn small" href="manage-attendance.html?class=${c.id}">Take Attendance</a></td>
+        </tr>`;
+    }).join("");
+
+    const recent = [...db.attendance].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 8);
+    document.getElementById("recentBody").innerHTML = recent.length ? recent.map(a => {
+        const r = expandRecord(db, a);
+        return `<tr><td>${formatDate(r.date)}</td><td>${escapeHTML(r.studentName)}</td><td>${escapeHTML(r.className)}</td><td>${badge(r.status)}</td></tr>`;
+    }).join("") : `<tr><td colspan="4" class="empty">No attendance yet.</td></tr>`;
+});
+</script>
+</body>
+</html>

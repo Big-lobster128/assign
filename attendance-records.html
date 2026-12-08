@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Records | Attendance Officer</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="records">
+
+<main class="content">
+    <h1 class="page-title">Attendance Records</h1>
+    <p class="page-sub">View, search and filter every attendance record.</p>
+
+    <div class="toolbar">
+        <div class="field">
+            <label for="search">Search</label>
+            <input type="text" id="search" class="search" placeholder="Record ID, student name or remarks">
+        </div>
+        <div class="field"><label for="fStudent">Student</label><select id="fStudent"></select></div>
+        <div class="field"><label for="fClass">Class</label><select id="fClass"></select></div>
+        <div class="field"><label for="fInstructor">Instructor</label><select id="fInstructor"></select></div>
+        <div class="field"><label for="fDiscipline">Discipline</label><select id="fDiscipline"></select></div>
+        <div class="field"><label for="fDate">Date</label><input type="date" id="fDate"></div>
+        <button class="btn secondary" id="clearBtn">Clear</button>
+    </div>
+
+    <p id="countText" style="font-size:12px;color:var(--Gray);margin-bottom:8px"></p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Record ID</th><th>Date</th><th>Student</th><th>Class</th><th>Discipline</th><th>Instructor</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="recordBody"></tbody>
+        </table>
+    </div>
+</main>
+
+<div class="modal-bg" id="viewModal">
+    <div class="modal" style="max-width:480px">
+        <div class="modal-head">
+            <h3>Record Details</h3>
+            <button class="close" data-close="viewModal">&times;</button>
+        </div>
+        <div class="modal-body"><dl class="detail-list" id="viewBody"></dl></div>
+        <div class="modal-foot">
+            <button class="btn secondary" data-close="viewModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+let db, records;
+const filterIds = ["fStudent", "fClass", "fInstructor", "fDiscipline", "fDate"];
+
+document.addEventListener("DOMContentLoaded", () => {
+    db = loadDB();
+    records = db.attendance.map(a => expandRecord(db, a));
+
+    fillSelect(fStudent, db.students.map(s => ({ value: s.id, label: s.name })), "All Students");
+    fillSelect(fClass, db.classes.map(c => ({ value: c.id, label: c.name })), "All Classes");
+    fillSelect(fInstructor, db.instructors.map(i => ({ value: i.id, label: i.name })), "All Instructors");
+    const disciplines = [...new Set(db.classes.map(c => c.discipline))].sort();
+    fillSelect(fDiscipline, disciplines.map(d => ({ value: d, label: d })), "All Disciplines");
+
+    search.addEventListener("input", render);
+    filterIds.forEach(id => document.getElementById(id).addEventListener("change", render));
+    clearBtn.addEventListener("click", () => {
+        search.value = "";
+        filterIds.forEach(id => document.getElementById(id).value = "");
+        render();
+    });
+
+    render();
+});
+
+function render() {
+    const q = search.value.trim().toLowerCase();
+    const rows = records.filter(r =>
+        (!fStudent.value || r.studentId === fStudent.value) &&
+        (!fClass.value || r.classId === fClass.value) &&
+        (!fInstructor.value || r.instructorId === fInstructor.value) &&
+        (!fDiscipline.value || r.discipline === fDiscipline.value) &&
+        (!fDate.value || r.date === fDate.value) &&
+        (!q || [r.id, r.studentId, r.studentName, r.className, r.remarks, r.status].join(" ").toLowerCase().includes(q))
+    ).sort((a, b) => b.date.localeCompare(a.date) || a.studentName.localeCompare(b.studentName));
+
+    countText.textContent = `Showing ${rows.length} of ${records.length} records`;
+
+    recordBody.innerHTML = rows.length ? rows.map(r => `<tr>
+        <td>${r.id}</td>
+        <td>${formatDate(r.date)}</td>
+        <td>${escapeHTML(r.studentName)}</td>
+        <td>${escapeHTML(r.className)}</td>
+        <td>${escapeHTML(r.discipline)}</td>
+        <td>${escapeHTML(r.instructorName)}</td>
+        <td>${badge(r.status)}</td>
+        <td><button class="btn small secondary" onclick="viewRecord('${r.id}')">View</button></td>
+    </tr>`).join("") : `<tr><td colspan="8" class="empty">No records match your search.</td></tr>`;
+}
+
+function viewRecord(id) {
+    const r = records.find(x => x.id === id);
+    viewBody.innerHTML = `
+        <dt>Record ID</dt><dd>${r.id}</dd>
+        <dt>Date</dt><dd>${formatDate(r.date)}</dd>
+        <dt>Student</dt><dd>${escapeHTML(r.studentName)} (${r.studentId})</dd>
+        <dt>Class</dt><dd>${escapeHTML(r.className)}</dd>
+        <dt>Discipline</dt><dd>${escapeHTML(r.discipline)}</dd>
+        <dt>Instructor</dt><dd>${escapeHTML(r.instructorName)}</dd>
+        <dt>Status</dt><dd>${badge(r.status)}</dd>
+        <dt>Remarks</dt><dd>${escapeHTML(r.remarks) || "-"}</dd>`;
+    openModal("viewModal");
+}
+</script>
+</body>
+</html>
