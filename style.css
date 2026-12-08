@@ -1,0 +1,393 @@
+/* ===========================================================
+   Self Defence Academy Management System
+   Attendance Officer module - shared stylesheet
+   =========================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
+:root {
+    --MainBlue: hsl(225, 94%, 67%);
+    --DarkerMainBlue: hsl(225, 100%, 40%);
+    --DarkBlue: hsl(237, 52%, 36%);
+    --DarkerBlue: hsl(240, 60%, 20%);
+    --LightBlue: hsl(220, 100%, 90%);
+
+    --White: hsl(0, 0%, 100%);
+    --Black: hsl(0, 0%, 12%);
+    --Gray: hsl(228, 11%, 46%);
+    --BlueGray: hsl(226, 28%, 73%);
+
+    /* status colours */
+    --Present: hsl(145, 55%, 38%);
+    --PresentBg: hsl(145, 55%, 92%);
+    --Absent: hsl(0, 70%, 48%);
+    --AbsentBg: hsl(0, 80%, 94%);
+    --Late: hsl(35, 90%, 42%);
+    --LateBg: hsl(40, 100%, 91%);
+
+    --header-h: 64px;
+    --footer-h: 46px;
+    --sidebar-w: 230px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: "Poppins", sans-serif;
+    color: var(--Black);
+    background: var(--White);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---------- Header ---------- */
+.header {
+    height: var(--header-h);
+    background: var(--White);
+    display: flex;
+    align-items: center;
+    padding: 0 26px;
+    gap: 10px;
+    box-shadow: 0 2px 6px hsla(240, 60%, 20%, 0.12);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+.header .logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: var(--MainBlue);
+    color: var(--White);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+.header .name {
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: 0.5px;
+    color: var(--DarkerBlue);
+}
+.header .role-tag {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--Gray);
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    flex: 1;
+    display: flex;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    width: var(--sidebar-w);
+    background: var(--DarkerBlue);
+    display: flex;
+    flex-direction: column;
+    padding-top: 38px;
+    flex-shrink: 0;
+}
+.sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 22px;
+    height: 46px;
+    color: var(--LightBlue);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid hsla(0, 0%, 100%, 0.05);
+    transition: background 0.15s;
+}
+.sidebar a:hover { background: var(--DarkBlue); }
+.sidebar a.active {
+    background: var(--MainBlue);
+    color: var(--White);
+}
+.sidebar .bottom {
+    margin-top: auto;
+    background: hsla(0, 0%, 0%, 0.15);
+    padding: 6px 0;
+}
+.sidebar .bottom a { border: none; height: 40px; }
+.icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* ---------- Main content ---------- */
+.content {
+    flex: 1;
+    padding: 28px 34px;
+    background: var(--White);
+    min-width: 0;
+}
+.page-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--DarkerBlue);
+}
+.page-sub {
+    font-size: 13px;
+    color: var(--Gray);
+    margin-bottom: 22px;
+}
+
+/* ---------- Cards ---------- */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+}
+.card {
+    background: var(--White);
+    border: 1px solid var(--LightBlue);
+    border-left: 5px solid var(--MainBlue);
+    border-radius: 8px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 6px hsla(240, 60%, 20%, 0.06);
+}
+.card .label { font-size: 12px; color: var(--Gray); }
+.card .value { font-size: 26px; font-weight: 700; color: var(--DarkerBlue); }
+.card.present { border-left-color: var(--Present); }
+.card.absent { border-left-color: var(--Absent); }
+.card.late { border-left-color: var(--Late); }
+
+.panel {
+    border: 1px solid var(--LightBlue);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+}
+.panel h3 {
+    font-size: 15px;
+    color: var(--DarkerBlue);
+    margin-bottom: 12px;
+}
+
+/* ---------- Toolbar / filters ---------- */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 16px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11px; font-weight: 600; color: var(--Gray); }
+
+input, select, textarea {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--BlueGray);
+    border-radius: 6px;
+    background: var(--White);
+    color: var(--Black);
+    min-width: 150px;
+}
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--MainBlue);
+    box-shadow: 0 0 0 3px var(--LightBlue);
+}
+.search { min-width: 240px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: var(--MainBlue);
+    color: var(--White);
+    transition: background 0.15s;
+}
+a.btn { display: inline-block; text-decoration: none; white-space: nowrap; }
+.btn:hover { background: var(--DarkerMainBlue); }
+.btn.secondary {
+    background: var(--LightBlue);
+    color: var(--DarkerBlue);
+}
+.btn.secondary:hover { background: var(--BlueGray); }
+.btn.small { padding: 5px 10px; font-size: 12px; }
+.btn.outline {
+    background: transparent;
+    color: var(--DarkerMainBlue);
+    border: 1px solid var(--MainBlue);
+}
+.btn.outline:hover { background: var(--LightBlue); }
+
+/* ---------- Tables ---------- */
+.table-wrap { overflow-x: auto; }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+th {
+    background: var(--DarkBlue);
+    color: var(--White);
+    text-align: left;
+    padding: 10px 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--LightBlue);
+}
+tbody tr:hover { background: hsl(220, 100%, 97%); }
+.empty {
+    text-align: center;
+    color: var(--Gray);
+    padding: 24px;
+}
+.actions { display: flex; gap: 6px; }
+
+/* ---------- Status badges ---------- */
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.badge.Present { background: var(--PresentBg); color: var(--Present); }
+.badge.Absent { background: var(--AbsentBg); color: var(--Absent); }
+.badge.Late { background: var(--LateBg); color: var(--Late); }
+
+/* status radio group used when marking attendance */
+.status-group { display: flex; gap: 6px; }
+.status-group label {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--BlueGray);
+    cursor: pointer;
+    color: var(--Gray);
+}
+.status-group input { display: none; }
+.status-group input[value="Present"]:checked + span { color: var(--Present); }
+.status-group label:has(input[value="Present"]:checked) { background: var(--PresentBg); border-color: var(--Present); color: var(--Present); }
+.status-group label:has(input[value="Absent"]:checked) { background: var(--AbsentBg); border-color: var(--Absent); color: var(--Absent); }
+.status-group label:has(input[value="Late"]:checked) { background: var(--LateBg); border-color: var(--Late); color: var(--Late); }
+
+/* ---------- Modal ---------- */
+.modal-bg {
+    position: fixed;
+    inset: 0;
+    background: hsla(240, 60%, 10%, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+    background: var(--White);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 30px hsla(240, 60%, 10%, 0.3);
+}
+.modal-head {
+    background: var(--DarkBlue);
+    color: var(--White);
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 10px 10px 0 0;
+}
+.modal-head h3 { font-size: 15px; font-weight: 600; }
+.modal-head .close {
+    background: none;
+    border: none;
+    color: var(--White);
+    font-size: 22px;
+    cursor: pointer;
+}
+.modal-body { padding: 20px; }
+.modal-foot {
+    padding: 14px 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid var(--LightBlue);
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid input, .form-grid select, .form-grid textarea { width: 100%; }
+
+.detail-list { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; font-size: 13px; }
+.detail-list dt { color: var(--Gray); font-weight: 600; }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed;
+    bottom: 64px;
+    right: 24px;
+    background: var(--DarkerBlue);
+    color: var(--White);
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 60;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ---------- Progress bar (report) ---------- */
+.bar {
+    height: 8px;
+    background: var(--LightBlue);
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 80px;
+}
+.bar span { display: block; height: 100%; background: var(--MainBlue); }
+
+/* ---------- Footer ---------- */
+.footer {
+    height: var(--footer-h);
+    background: var(--DarkerBlue);
+    color: var(--LightBlue);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    padding: 0 22px;
+    font-size: 12px;
+}
+.footer a { color: var(--White); text-decoration: none; }
+.footer a:hover { text-decoration: underline; }
+.footer small { font-size: 10px; color: var(--BlueGray); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+    .sidebar { width: 64px; }
+    .sidebar a span { display: none; }
+    .sidebar a { justify-content: center; padding: 0; }
+    .content { padding: 20px 16px; }
+    .form-grid { grid-template-columns: 1fr; }
+}
